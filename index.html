@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Separador de tweets para crear hilos en X/Twitter. Divide tu texto en fragmentos de 280 caracteres con soporte para Unicode, separadores personalizados y más." />
+  <meta name="robots" content="index,follow" />
+  <title>Hilo X — Creador de hilos para X/Twitter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0f0f0f;
+      --surface:    #161616;
+      --surface2:   #1e1e1e;
+      --surface3:   #252525;
+      --border:     #2a2a2a;
+      --border2:    #333;
+      --text:       #e8e8e8;
+      --text-muted: #888;
+      --text-dim:   #555;
+      --blue:       #1d9bf0;
+      --blue-hover: #1a8cd8;
+      --blue-dim:   rgba(29,155,240,.12);
+      --blue-glow:  rgba(29,155,240,.25);
+      --success:    #00ba7c;
+      --success-dim:rgba(0,186,124,.12);
+      --radius:     10px;
+      --radius-sm:  6px;
+      --font:       'Inter', system-ui, sans-serif;
+      --transition: 180ms ease;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ===== LAYOUT ===== */
+    .app-wrapper {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 16px 80px;
+    }
+
+    /* ===== HEADER ===== */
+    header.site-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 28px 0 32px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 32px;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: var(--blue);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .logo-text h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -.3px;
+    }
+    .logo-text p {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    /* ===== SECTION TITLES ===== */
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+
+    /* ===== MAIN TEXTAREA ===== */
+    .input-block { margin-bottom: 4px; }
+
+    .textarea-wrapper {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+    .textarea-wrapper:focus-within {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-dim);
+    }
+
+    #main-input {
+      width: 100%;
+      min-height: 160px;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.65;
+      padding: 16px;
+      resize: none;
+      overflow: hidden;
+      display: block;
+    }
+    #main-input::placeholder { color: var(--text-dim); }
+
+    .char-counter {
+      display: flex;
+      justify-content: flex-end;
+      padding: 6px 14px 10px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .char-counter span { color: var(--text-muted); }
+
+    /* ===== INLINE TOOL BARS ===== */
+    .tool-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .tool-bar-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dim);
+      letter-spacing: .5px;
+      text-transform: uppercase;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+
+    /* Chip buttons (for symbols / separators) */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border: 1px solid var(--border2);
+      border-radius: 20px;
+      background: var(--surface2);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition), color var(--transition);
+      white-space: nowrap;
+      user-select: none;
+    }
+    .chip:hover {
+      background: var(--surface3);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+    .chip.active {
+      background: var(--blue-dim);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    /* Custom input chip */
+    .chip-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border2);
+      border-radius: 20px;
+      background: var(--surface2);
+      padding: 3px 10px;
+      transition: border-color var(--transition);
+    }
+    .chip-input-wrap:focus-within { border-color: var(--blue); }
+    .chip-input-wrap input {
+      border: none;
+      background: transparent;
+      outline: none;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      width: 80px;
+    }
+    .chip-input-wrap input::placeholder { color: var(--text-dim); }
+    .chip-input-wrap button {
+      border: none;
+      background: var(--blue);
+      color: #fff;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      cursor: pointer;
+      transition: background var(--transition);
+      font-family: var(--font);
+    }
+    .chip-input-wrap button:hover { background: var(--blue-hover); }
+
+    /* ===== SPACING OPTIONS PANEL ===== */
+    .spacing-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 8px;
+    }
+    .spacing-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+    .spacing-panel-header .toggle-icon {
+      font-size: 12px;
+      color: var(--text-dim);
+      transition: transform var(--transition);
+    }
+    .spacing-panel-header.open .toggle-icon { transform: rotate(180deg); }
+    .spacing-panel-body {
+      display: none;
+      padding-top: 12px;
+    }
+    .spacing-panel-body.open { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+    .radio-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .radio-item { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .radio-item input[type=radio] { accent-color: var(--blue); cursor: pointer; }
+    .radio-item label { font-size: 13px; color: var(--text-muted); cursor: pointer; }
+
+    .number-input-wrap { display: flex; align-items: center; gap: 8px; }
+    .number-input-wrap label { font-size: 13px; color: var(--text-muted); }
+    .number-input-wrap input[type=number] {
+      width: 56px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      padding: 4px 8px;
+      outline: none;
+      text-align: center;
+    }
+    .number-input-wrap input:focus { border-color: var(--blue); }
+
+    .checkbox-item { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .checkbox-item input[type=checkbox] { accent-color: var(--blue); cursor: pointer; width:14px;height:14px; }
+    .checkbox-item label { font-size: 13px; color: var(--text-muted); cursor: pointer; }
+
+    /* ===== TOGGLE OPTIONS ===== */
+    .options-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
+    /* Toggle switch */
+    .toggle-wrap { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+    .toggle-wrap label { font-size: 13px; color: var(--text-muted); cursor: pointer; }
+    .toggle {
+      position: relative;
+      width: 36px; height: 20px;
+      flex-shrink: 0;
+    }
+    .toggle input { display: none; }
+    .toggle-slider {
+      position: absolute; inset: 0;
+      background: var(--surface3);
+      border: 1px solid var(--border2);
+      border-radius: 20px;
+      transition: background var(--transition);
+      cursor: pointer;
+    }
+    .toggle-slider::after {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+      background: var(--text-dim);
+      border-radius: 50%;
+      top: 2px; left: 2px;
+      transition: transform var(--transition), background var(--transition);
+    }
+    .toggle input:checked + .toggle-slider { background: var(--blue-dim); border-color: var(--blue); }
+    .toggle input:checked + .toggle-slider::after { transform: translateX(16px); background: var(--blue); }
+
+    /* ===== ACTION BUTTONS ===== */
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 18px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+    .btn-primary:hover { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-muted);
+      border-color: var(--border2);
+    }
+    .btn-secondary:hover { background: var(--surface2); color: var(--text); border-color: var(--text-dim); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--blue);
+      border-color: var(--blue-dim);
+    }
+    .btn-ghost:hover { background: var(--blue-dim); }
+
+    /* ===== RESULTS ===== */
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .results-header h2 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .tweet-count-badge {
+      background: var(--blue-dim);
+      border: 1px solid var(--blue);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 20px;
+    }
+
+    .tweets-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tweet-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      animation: fadeSlideIn .25s ease both;
+    }
+    .tweet-card:hover {
+      border-color: var(--border2);
+      box-shadow: 0 2px 16px rgba(0,0,0,.3);
+    }
+    .tweet-card.copied-flash {
+      border-color: var(--success);
+      box-shadow: 0 0 0 3px var(--success-dim);
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .tweet-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .tweet-num {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dim);
+      letter-spacing: .3px;
+    }
+    .tweet-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .tweet-chars {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border: 1px solid var(--border2);
+      border-radius: 14px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .copy-btn:hover { background: var(--surface3); border-color: var(--blue); color: var(--blue); }
+    .copy-btn.copied { background: var(--success-dim); border-color: var(--success); color: var(--success); }
+
+    .tweet-card-body {
+      padding: 14px;
+    }
+    .tweet-text {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      cursor: text;
+      user-select: text;
+      outline: none;
+      min-height: 40px;
+    }
+    .tweet-card-footer {
+      padding: 4px 14px 10px;
+      font-size: 11px;
+      color: var(--success);
+      min-height: 22px;
+      opacity: 0;
+      transition: opacity .3s;
+    }
+    .tweet-card-footer.visible { opacity: 1; }
+
+    /* ===== EMPTY STATE ===== */
+    #empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      color: var(--text-dim);
+      gap: 10px;
+      text-align: center;
+    }
+    #empty-state .empty-icon { font-size: 36px; opacity: .4; }
+    #empty-state p { font-size: 13px; max-width: 300px; line-height: 1.6; }
+
+    /* ===== DIVIDER ===== */
+    hr.divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 24px 0;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 600px) {
+      .tool-bar { flex-wrap: wrap; }
+      .actions-row { gap: 6px; }
+      .btn { font-size: 13px; padding: 8px 14px; }
+      header.site-header { padding: 20px 0 24px; }
+    }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+    /* ===== TOOLTIP ===== */
+    [data-tip] { position: relative; }
+    [data-tip]:hover::after {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface3);
+      border: 1px solid var(--border2);
+      color: var(--text-muted);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* Active separator chip highlight */
+    .sep-chip.active {
+      background: var(--blue-dim);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+    .sep-chip.active::before {
+      content: '✓ ';
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="logo-icon">𝕏</div>
+    <div class="logo-text">
+      <h1>Hilo X</h1>
+      <p>Creador de hilos para X / Twitter</p>
+    </div>
+  </header>
+
+  <!-- MAIN INPUT -->
+  <div class="input-block" style="margin-bottom:10px;">
+    <div class="section-label">Tu texto</div>
+    <div class="textarea-wrapper">
+      <textarea id="main-input" placeholder="Escribe o pega tu texto aquí. Se dividirá automáticamente en tweets de 240 caracteres..." spellcheck="true"></textarea>
+      <div class="char-counter">Caracteres: <span id="total-chars">0</span></div>
+    </div>
+  </div>
+
+  <!-- TOOL BAR: DIALOGUE SYMBOLS -->
+  <div class="tool-bar" id="dialogue-bar">
+    <span class="tool-bar-label">Diálogo</span>
+    <button class="chip" id="dial-1" data-tip="Insertar en cursor" onmousedown="savePos()" onclick="insertDialogue('⠀⠀ ———.')">⠀⠀ ———.</button>
+    <button class="chip" id="dial-2" data-tip="Insertar en cursor" onmousedown="savePos()" onclick="insertDialogue(DIAL2)">"⠀.⠀"</button>
+    <div class="chip-input-wrap">
+      <input type="text" id="custom-dialogue" placeholder="Propio…" maxlength="30" />
+      <button onmousedown="savePos()" onclick="insertCustomDialogue()">↵</button>
+    </div>
+  </div>
+
+  <!-- TOOL BAR: TWEET SEPARATORS -->
+  <div class="tool-bar" id="separator-bar">
+    <span class="tool-bar-label">Separador</span>
+    <button class="chip sep-chip" id="sep-1" data-sep="ㅤ&&." onclick="selectSeparator(this, 'ㅤ&&.')">ㅤ&&.</button>
+    <button class="chip sep-chip" id="sep-2" data-sep="ㅤ*" onclick="selectSeparator(this, 'ㅤ*')">ㅤ*</button>
+    <button class="chip sep-chip" id="sep-3" data-sep="ㅤ»" onclick="selectSeparator(this, 'ㅤ»')">ㅤ»</button>
+    <button class="chip sep-chip" id="sep-none" data-sep="" onclick="selectSeparator(this, '')">Ninguno</button>
+    <div class="chip-input-wrap">
+      <input type="text" id="custom-separator" placeholder="Propio…" maxlength="20" />
+      <button onclick="applyCustomSeparator()">✓</button>
+    </div>
+  </div>
+
+  <!-- SPACING OPTIONS PANEL -->
+  <div class="spacing-panel" id="spacing-panel">
+    <div class="spacing-panel-header" id="spacing-header" onclick="toggleSpacingPanel()">
+      <span class="section-label" style="margin:0">Espaciado entre palabras</span>
+      <span class="toggle-icon">▼</span>
+    </div>
+    <div class="spacing-panel-body" id="spacing-body">
+      <div class="radio-group">
+        <label class="radio-item">
+          <input type="radio" name="space-mode" value="characters" id="space-chars" />
+          <label for="space-chars">Entre caracteres</label>
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="space-mode" value="words" id="space-words" checked />
+          <label for="space-words">Entre palabras</label>
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="space-mode" value="sentences" id="space-sentences" />
+          <label for="space-sentences">Entre oraciones</label>
+        </label>
+      </div>
+      <div class="number-input-wrap">
+        <label for="space-count">Espacios:</label>
+        <input type="number" id="space-count" value="2" min="2" max="10" />
+      </div>
+      <div class="checkbox-item">
+        <input type="checkbox" id="preserve-breaks" checked />
+        <label for="preserve-breaks">Preservar saltos de línea</label>
+      </div>
+      <button class="btn btn-ghost" onclick="applySpacing()" style="font-size:13px;padding:6px 14px;">Aplicar espaciado</button>
+    </div>
+  </div>
+
+  <!-- OPTIONS ROW: TOGGLES -->
+  <div class="options-row">
+    <label class="toggle-wrap">
+      <div class="toggle">
+        <input type="checkbox" id="toggle-linebreak" />
+        <div class="toggle-slider"></div>
+      </div>
+      <label for="toggle-linebreak">Añadir salto de línea (ㅤ)</label>
+    </label>
+  </div>
+
+  <!-- ACTION BUTTONS -->
+  <div class="actions-row">
+    <button class="btn btn-primary" id="btn-separate" onclick="separateTweets()">
+      ✦ Separar tweets
+    </button>
+    <button class="btn btn-secondary" id="btn-clear" onclick="clearAll()">
+      Limpiar todo
+    </button>
+    <button class="btn btn-ghost" id="btn-copy-all" onclick="copyAll()">
+      ⎘ Copiar todos
+    </button>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results-area">
+    <div id="empty-state">
+      <div class="empty-icon">🧵</div>
+      <p>Tu hilo aparecerá aquí después de separar el texto.</p>
+    </div>
+    <div id="results-container" style="display:none;">
+      <div class="results-header">
+        <h2>Hilo generado</h2>
+        <span class="tweet-count-badge" id="tweet-count-badge">0 tweets</span>
+      </div>
+      <div class="tweets-grid" id="tweets-grid"></div>
+    </div>
+  </div>
+
+</div><!-- /app-wrapper -->
+
+<script>
+/* =========================================================
+   ESTADO GLOBAL
+   ========================================================= */
+let selectedSeparator = '';   // separador al final de cada tweet
+let cursorPos = 0;            // última posición del cursor en #main-input
+let currentTweets = [];       // tweets generados
+
+// Dialogue symbol 2: " ⠀.⠀ " — defined in JS to avoid HTML encoding issues
+const DIAL2 = '"\u2800.\u2800"';
+
+const mainInput   = document.getElementById('main-input');
+const totalChars  = document.getElementById('total-chars');
+
+/* =========================================================
+   AUTO-RESIZE TEXTAREA
+   ========================================================= */
+function autoResize() {
+  mainInput.style.height = 'auto';
+  mainInput.style.height = mainInput.scrollHeight + 'px';
+}
+
+mainInput.addEventListener('input', () => {
+  autoResize();
+  updateCharCount();
+});
+
+mainInput.addEventListener('click', () => { cursorPos = mainInput.selectionStart; });
+mainInput.addEventListener('keyup', () => { cursorPos = mainInput.selectionStart; });
+mainInput.addEventListener('blur', () => { cursorPos = mainInput.selectionStart; });
+
+// Save cursor position before button click causes blur
+function savePos() {
+  cursorPos = mainInput.selectionStart;
+}
+
+function updateCharCount() {
+  const text = mainInput.value;
+  const twitterLen = getTwitterLength(text);
+  totalChars.textContent = twitterLen;
+}
+
+/* =========================================================
+   LONGITUD TWITTER (unicode > U+FFFF cuenta como 2)
+   Twitter usa el encoding UTF-16, los surrogates cuentan ×2
+   y los CJK/emoji también suelen contar como 2.
+   Implementamos la lógica real: cualquier codepoint > U+FFFF = 2.
+   ========================================================= */
+function getTwitterLength(text) {
+  let len = 0;
+  for (const char of text) {
+    const cp = char.codePointAt(0);
+    // Supplementary planes (emoji, CJK ext B, etc.) > U+FFFF
+    if (cp > 0xFFFF) {
+      len += 2;
+    } else {
+      len += 1;
+    }
+  }
+  return len;
+}
+
+// Splits text so each segment ≤ maxLen twitter-length chars
+function splitByTwitterLength(text, maxLen) {
+  const segments = [];
+  let current = '';
+  let currentLen = 0;
+
+  // We iterate over grapheme clusters by spreading
+  const chars = [...text]; // spread handles surrogate pairs as single chars
+
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    const cp = ch.codePointAt(0);
+    const charLen = cp > 0xFFFF ? 2 : 1;
+
+    if (currentLen + charLen > maxLen) {
+      // Try to break at last space
+      const lastSpace = current.lastIndexOf(' ');
+      if (lastSpace > 0) {
+        segments.push(current.substring(0, lastSpace));
+        const rest = current.substring(lastSpace + 1);
+        current = rest + ch;
+        currentLen = getTwitterLength(current);
+      } else {
+        segments.push(current);
+        current = ch;
+        currentLen = charLen;
+      }
+    } else {
+      current += ch;
+      currentLen += charLen;
+    }
+  }
+  if (current.trim()) segments.push(current);
+  return segments;
+}
+
+/* =========================================================
+   DIALOGUE INSERTION
+   ========================================================= */
+function insertDialogue(symbol) {
+  mainInput.focus();
+  const pos = (typeof cursorPos === 'number') ? cursorPos : mainInput.selectionStart;
+  const val = mainInput.value;
+  mainInput.value = val.substring(0, pos) + symbol + val.substring(pos);
+  const newPos = pos + symbol.length;
+  mainInput.setSelectionRange(newPos, newPos);
+  cursorPos = newPos;
+  autoResize();
+  updateCharCount();
+}
+
+function insertCustomDialogue() {
+  const input = document.getElementById('custom-dialogue');
+  const symbol = input.value.trim();
+  if (!symbol) return;
+  insertDialogue(symbol);
+}
+
+// Allow pressing Enter in custom dialogue input
+document.getElementById('custom-dialogue').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); insertCustomDialogue(); }
+});
+
+/* =========================================================
+   SEPARATOR SELECTION
+   ========================================================= */
+function selectSeparator(btn, sep) {
+  document.querySelectorAll('.sep-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  selectedSeparator = sep;
+}
+
+function applyCustomSeparator() {
+  const input = document.getElementById('custom-separator');
+  const val = input.value;
+  // Deselect predefined chips
+  document.querySelectorAll('.sep-chip').forEach(c => c.classList.remove('active'));
+  selectedSeparator = val;
+}
+
+document.getElementById('custom-separator').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); applyCustomSeparator(); }
+});
+
+/* =========================================================
+   SPACING PANEL TOGGLE
+   ========================================================= */
+function toggleSpacingPanel() {
+  const header = document.getElementById('spacing-header');
+  const body   = document.getElementById('spacing-body');
+  header.classList.toggle('open');
+  body.classList.toggle('open');
+}
+
+/* =========================================================
+   APPLY SPACING (double-space-generator feature)
+   ========================================================= */
+function applySpacing() {
+  const mode  = document.querySelector('input[name="space-mode"]:checked').value;
+  const count = parseInt(document.getElementById('space-count').value, 10) || 2;
+  const preserveBreaks = document.getElementById('preserve-breaks').checked;
+  const spaces = ' '.repeat(count);
+  let text = mainInput.value;
+
+  if (preserveBreaks) {
+    const lines = text.split('\n');
+    text = lines.map(line => processSpacing(line, mode, spaces)).join('\n');
+  } else {
+    text = processSpacing(text, mode, spaces);
+  }
+
+  mainInput.value = text;
+  autoResize();
+  updateCharCount();
+}
+
+function processSpacing(text, mode, spaces) {
+  if (mode === 'characters') {
+    return [...text].join(spaces);
+  } else if (mode === 'words') {
+    return text.split(/( +)/).map((part, i) => {
+      if (/^ +$/.test(part)) return spaces;
+      return part;
+    }).join('');
+  } else if (mode === 'sentences') {
+    return text.replace(/([.!?]+)\s+/g, `$1${spaces}`);
+  }
+  return text;
+}
+
+/* =========================================================
+   SEPARATE TWEETS
+   ========================================================= */
+function separateTweets() {
+  const rawText = mainInput.value.trim();
+  if (!rawText) { alert('Por favor ingresa texto primero.'); return; }
+
+  const addLineBreak = document.getElementById('toggle-linebreak').checked;
+  const LIMIT = 240;
+
+  // Reserve chars for separator and linebreak wrapper
+  // We need to compute how many chars are "consumed" by extras
+  const sepLen = selectedSeparator ? getTwitterLength('\n' + selectedSeparator) : 0;
+  // linebreak symbol = ㅤ (U+3164 HANGUL FILLER) — invisible char
+  const lbSymbol = 'ㅤ';
+  // linebreak adds: \n + lbSymbol + \n before text, and \n + lbSymbol after text
+  const lbLen = addLineBreak ? getTwitterLength('\n' + lbSymbol + '\n') + getTwitterLength('\n' + lbSymbol) : 0;
+
+  const effectiveLimit = LIMIT - sepLen - lbLen;
+
+  const segments = splitByTwitterLength(rawText, effectiveLimit > 0 ? effectiveLimit : LIMIT);
+  const total = segments.length;
+
+  currentTweets = segments.map((seg, i) => {
+    let content = seg.trim();
+
+    if (addLineBreak) {
+      content = lbSymbol + '\n' + content + '\n' + lbSymbol;
+    }
+
+    if (selectedSeparator) {
+      // Insert separator before the last lbSymbol if linebreak is active
+      if (addLineBreak) {
+        // structure: lbSymbol\ncontent\n[sep]\nlbSymbol
+        const parts = content.split('\n');
+        const lastLb = parts.pop(); // lbSymbol at end
+        parts.push(selectedSeparator);
+        parts.push(lastLb);
+        content = parts.join('\n');
+      } else {
+        content = content + '\n' + selectedSeparator;
+      }
+    }
+
+    return { index: i + 1, total, text: content };
+  });
+
+  renderTweets();
+}
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+function renderTweets() {
+  const grid = document.getElementById('tweets-grid');
+  const empty = document.getElementById('empty-state');
+  const container = document.getElementById('results-container');
+  const badge = document.getElementById('tweet-count-badge');
+
+  grid.innerHTML = '';
+  empty.style.display = 'none';
+  container.style.display = 'block';
+  badge.textContent = currentTweets.length + ' tweet' + (currentTweets.length !== 1 ? 's' : '');
+
+  currentTweets.forEach((tw, idx) => {
+    const card = document.createElement('div');
+    card.className = 'tweet-card';
+    card.id = 'tweet-card-' + idx;
+
+    const twitterLen = getTwitterLength(tw.text);
+
+    card.innerHTML = `
+      <div class="tweet-card-header">
+        <span class="tweet-num">${tw.index} / ${tw.total}</span>
+        <div class="tweet-meta">
+          <span class="tweet-chars">${twitterLen} / 240</span>
+          <button class="copy-btn" id="copy-btn-${idx}" onclick="copyTweet(${idx})">
+            ⎘ Copiar
+          </button>
+        </div>
+      </div>
+      <div class="tweet-card-body">
+        <div class="tweet-text" contenteditable="false" id="tweet-text-${idx}">${escapeHtml(tw.text)}</div>
+      </div>
+      <div class="tweet-card-footer" id="footer-${idx}">✓ ¡Copiado al portapapeles!</div>
+    `;
+
+    grid.appendChild(card);
+
+    // Allow text selection
+    const textEl = card.querySelector('.tweet-text');
+    textEl.addEventListener('mousedown', () => {
+      textEl.setAttribute('contenteditable', 'true');
+    });
+    textEl.addEventListener('blur', () => {
+      textEl.setAttribute('contenteditable', 'false');
+    });
+  });
+}
+
+function escapeHtml(text) {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* =========================================================
+   COPY INDIVIDUAL TWEET
+   ========================================================= */
+async function copyTweet(idx) {
+  const tw = currentTweets[idx];
+  if (!tw) return;
+
+  try {
+    await navigator.clipboard.writeText(tw.text);
+  } catch {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = tw.text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+
+  const btn    = document.getElementById('copy-btn-' + idx);
+  const footer = document.getElementById('footer-' + idx);
+  const card   = document.getElementById('tweet-card-' + idx);
+
+  btn.textContent = '✓ Copiado';
+  btn.classList.add('copied');
+  footer.classList.add('visible');
+  card.classList.add('copied-flash');
+
+  setTimeout(() => {
+    btn.innerHTML = '⎘ Copiar';
+    btn.classList.remove('copied');
+    footer.classList.remove('visible');
+    card.classList.remove('copied-flash');
+  }, 2500);
+}
+
+/* =========================================================
+   COPY ALL
+   ========================================================= */
+async function copyAll() {
+  if (!currentTweets.length) { alert('Primero separa el texto en tweets.'); return; }
+  const allText = currentTweets.map(tw => tw.text).join('\n\n---\n\n');
+  try {
+    await navigator.clipboard.writeText(allText);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = allText;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  const btn = document.getElementById('btn-copy-all');
+  btn.textContent = '✓ Todos copiados';
+  setTimeout(() => { btn.innerHTML = '⎘ Copiar todos'; }, 2500);
+}
+
+/* =========================================================
+   CLEAR ALL
+   ========================================================= */
+function clearAll() {
+  mainInput.value = '';
+  autoResize();
+  updateCharCount();
+  currentTweets = [];
+  document.getElementById('tweets-grid').innerHTML = '';
+  document.getElementById('results-container').style.display = 'none';
+  document.getElementById('empty-state').style.display = 'flex';
+  // Reset separator
+  document.querySelectorAll('.sep-chip').forEach(c => c.classList.remove('active'));
+  selectedSeparator = '';
+  document.getElementById('custom-separator').value = '';
+  document.getElementById('custom-dialogue').value = '';
+  document.getElementById('toggle-linebreak').checked = false;
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+autoResize();
+updateCharCount();
+</script>
+</body>
+</html>
